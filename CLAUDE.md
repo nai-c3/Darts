@@ -10,7 +10,7 @@ Steeldarts-Zähler als **eine einzige Datei**: `index.html` (HTML, CSS, JS inlin
 ## Funktionen
 - Spielmodi: X01 (301/501/701, Single/Double/Master In und Out, Legs „First to“, Bust nach Steeldarts-Regeln, Checkout-Vorschläge), Cricket (Standard, Cut-Throat), Around the Clock (optional mit Bull, D/T springen), Shanghai, Killer, Highscore, Split Score (Start 40 oder Einwurfrunde, Halbieren abgerundet).
 - Eingabe Dart für Dart: Double/Triple antippen, dann Zahl. Unbegrenztes Rückgängig (Snapshot-Stack).
-- Spielerprofile mit Farbe und Foto. Das Foto wird nur als 20×20-Helligkeitsraster (Base36-String) gespeichert und als Halftone-SVG gezeichnet. Gäste ohne Statistik.
+- Spielerprofile mit Farbe und Foto. Das Foto wird nur als 20×20-Helligkeitsraster (Base36-String) gespeichert und als Halftone gezeichnet: einmal pro Foto und Farbe per Canvas als PNG gerendert, als `blob:`-URL zwischengespeichert (`halftoneSrc`, max. 40) und als `<img>` eingesetzt; SVG-Kreise (`halftoneSvg`) nur als Rückfall. Grund: Hunderte SVG-Kreise bei jedem `render()` bremsten alte Geräte. Gäste ohne Statistik.
 - Statistik pro Profil: Spiele, Siege, Siegquote (nur Mehrspieler), X01-Average, bestes Spiel-Ø, höchste Aufnahme, höchstes Finish, 180er, 100+, Legs, Average-Verlauf (letzte 12), Cricket-MPR, Bestwerte anderer Modi, direkter Vergleich, letzte Spiele.
 - Partie wird bei Spielende gespeichert. Wird der Siegwurf rückgängig gemacht, wird sie wieder gelöscht.
 
@@ -23,7 +23,7 @@ Steeldarts-Zähler als **eine einzige Datei**: `index.html` (HTML, CSS, JS inlin
 ## Design: System „Linkedin-Niklas“ (eigenes Design-System des Nutzers)
 - Farben: ultramarine #3F37FF, cobalt #023FA5, midnight #240D57, violet #592795, raspberry #EA465C, signal #ED292A, sun #FBC507, rust #CE4000, magenta #ED40B5, paper #ECEDDF, white.
 - Bewusst **nur heller Modus** (Nutzerwunsch): Grund paper, Karten weiß, aktiver Spieler ultramarine mit sun-Akzent. Tastenfeld weiß, Tasten paper; Double = sun, Triple = signal, Ziel = ultramarine.
-- Schrift: Display „PP Agrandir Grand Heavy“ (lizenzpflichtig, nur lokal), Fallback Unbounded 800, Versalien, Laufweite −0,05em. Fließtext Young Serif Light (OFL, als Base64 eingebettet).
+- Schrift: Display „PP Agrandir Grand Heavy“ (lizenzpflichtig, nur lokal), Fallback Unbounded 800, Versalien, Laufweite −0,05em. Fließtext Young Serif Light (OFL, ohne Reserved Font Name; als Base64-WOFF eingebettet, mit pyftsubset auf Latin-1 plus genutzte Sonderzeichen wie – „ “ … ↑ ↶ ● ✓ reduziert, ca. 22 KB statt 145 KB). Neue Sonderzeichen im Fließtext prüfen, sonst greift die Systemschrift. Unbounded-Stylesheet lädt nicht blockierend (`media="print"` + `onload`).
 - Keine Schatten, Verläufe, Rahmen um Text oder Emojis. Farbflächen eckig, Bedienelemente Radius 12px, Badges 8px, Avatare rund.
 - Raster: Abstände 4/8/12/16/20/24/32px; Schriftgrößen 11/13/15/17/19/24/30/44px plus clamp-Werte für große Zahlen.
 - Header: nur Illustration ohne sichtbaren Text; Titel als `.sr-only`-h1. Scheibe dreht (48 s pro Umdrehung), Pfeil fliegt alle 7 s ein mit Treffer-Ring. Weil `render()` den Header neu zeichnet, setzt `heroSvg()` eine negative `animation-delay` seit Seitenstart, damit nichts neu beginnt.
