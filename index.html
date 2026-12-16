@@ -510,6 +510,7 @@ function fbLoad(){
 function fbStop(){FB.unsub.forEach(function(u){try{u();}catch(e){}});FB.unsub=[];DS.pc=DS.mc=null;if(DS.mode==='group')DS.mode='local';DS.sync='off';}
 function startGroup(){
   var g=getGroup();if(!g||!syncReady())return;
+  if(!dynImport||/[?&]rest/.test(location.search)){startRest();return;}
   fbStop();DS.sync='connecting';
   fbLoad().then(function(){
     var F=FB.fs,cur=getGroup();if(!cur||cur.code!==g.code)return;
@@ -537,12 +538,118 @@ function startGroup(){
     function onErr(e){DS.sync='error';DS.syncErr=e&&e.code==='permission-denied'?'Zugriff verweigert. Sind die Firestore-Regeln veröffentlicht?':'Verbindung fehlgeschlagen'+(e&&e.code?' ('+e.code+')':'')+'.';safeRender();}
     FB.unsub.push(F.onSnapshot(pcol,{includeMetadataChanges:true},function(s){snaps.p=s;apply();},onErr));
     FB.unsub.push(F.onSnapshot(mcol,{includeMetadataChanges:true},function(s){snaps.m=s;apply();},onErr));
-  }).catch(function(){DS.sync='error';DS.syncErr='Online-Abgleich nicht möglich. Bist du online? Auf sehr alten Geräten wird nur lokal gespeichert.';safeRender();});
+  }).catch(function(){fbStop();startRest();});
+}
+
+/* ---------- Abgleich über die Firestore-REST-Schnittstelle (alte Browser ohne Firebase-Bibliothek) ----------
+   Kein Live-Abgleich: beim Start, Tab-Wechsel, Zurückkehren zur Seite, nach Änderungen und auf Knopfdruck.
+   Eigene Änderungen liegen in einer Warteschlange, bis der Server sie bestätigt. */
+var REST={busy:false,again:false,timer:null,fl:false,w:[],QKEY:'dartzaehler-rest-queue-v1'};
+function fsVal(v){
+  if(v===null||v===undefined)return{nullValue:null};
+  var t=typeof v;
+  if(t==='boolean')return{booleanValue:v};
+  if(t==='number')return v%1===0&&Math.abs(v)<9007199254740992?{integerValue:String(v)}:{doubleValue:v};
+  if(t==='string')return{stringValue:v};
+  if(Object.prototype.toString.call(v)==='[object Array]')return{arrayValue:{values:v.map(fsVal)}};
+  var f={};Object.keys(v).forEach(function(k){if(v[k]!==undefined)f[k]=fsVal(v[k]);});return{mapValue:{fields:f}};
+}
+function jsVal(x){
+  if(!x)return null;
+  if('booleanValue' in x)return x.booleanValue;
+  if('integerValue' in x)return Number(x.integerValue);
+  if('doubleValue' in x)return Number(x.doubleValue);
+  if('stringValue' in x)return x.stringValue;
+  if('arrayValue' in x)return(x.arrayValue.values||[]).map(jsVal);
+  if('mapValue' in x)return jsDoc(x.mapValue.fields);
+  if('timestampValue' in x)return x.timestampValue;
+  return null;
+}
+function jsDoc(f){var o={};Object.keys(f||{}).forEach(function(k){o[k]=jsVal(f[k]);});return o;}
+function rx(method,path,body,cb){
+  var x=new XMLHttpRequest(),u='https://firestore.googleapis.com/v1/projects/'+FIREBASE_CONFIG.projectId+'/databases/(default)/documents/groups/'+SHARED+'/'+path;
+  u+=(u.indexOf('?')<0?'?':'&')+'key='+encodeURIComponent(FIREBASE_CONFIG.apiKey);
+  try{x.open(method,u,true);if(body)x.setRequestHeader('Content-Type','application/json');x.timeout=20000;}catch(e){cb(0,null);return;}
+  x.onload=function(){var d=null;try{d=JSON.parse(x.responseText||'null');}catch(e){}cb(x.status,d);};
+  x.onerror=x.ontimeout=function(){cb(0,null);};
+  x.send(body?JSON.stringify(body):null);
+}
+function restList(col,cb){
+  var acc=[];
+  (function page(tok){rx('GET',col+'?pageSize=300'+(tok?'&pageToken='+encodeURIComponent(tok):''),null,function(st,d){
+    if(st!==200){cb(st,null);return;}
+    ((d&&d.documents)||[]).forEach(function(doc){acc.push({id:doc.name.split('/').pop(),data:jsDoc(doc.fields)});});
+    if(d&&d.nextPageToken)page(d.nextPageToken);else cb(200,acc);
+  });})(null);
+}
+function restQ(){try{var q=JSON.parse(localStorage.getItem(REST.QKEY)||'[]');return Object.prototype.toString.call(q)==='[object Array]'?q:[];}catch(e){return[];}}
+function restSetQ(q){try{localStorage.setItem(REST.QKEY,JSON.stringify(q));}catch(e){}}
+function restPush(op,col,id,data){var q=restQ().filter(function(x){return!(x.col===col&&x.id===id);});q.push({op:op,col:col,id:id,data:data||null});restSetQ(q);}
+function restFlush(cb){
+  if(REST.fl){REST.w.push(cb);return;}
+  REST.fl=true;REST.w=[cb];
+  function fin(ok){var w=REST.w;REST.fl=false;REST.w=[];w.forEach(function(f){f(ok);});}
+  (function step(){
+    var q=restQ();if(!q.length){fin(true);return;}
+    var it=q[0];
+    function next(){var q2=restQ();if(q2.length&&q2[0].col===it.col&&q2[0].id===it.id&&q2[0].op===it.op&&JSON.stringify(q2[0].data)===JSON.stringify(it.data))q2.shift();restSetQ(q2);step();}
+    function done(st){
+      if(st===0){fin(false);return;}
+      if(!(st===200||(it.op==='del'&&st===404)))DS.syncErr=st===403?'Zugriff verweigert. Sind die Firestore-Regeln veröffentlicht?':'Ein Eintrag wurde vom Server abgelehnt ('+st+').';
+      next();
+    }
+    if(it.op==='del')rx('DELETE',it.col+'/'+encodeURIComponent(it.id),null,done);
+    else rx('PATCH',it.col+'/'+encodeURIComponent(it.id),{fields:fsVal(it.data).mapValue.fields},done);
+  })();
+}
+function restKick(){clearTimeout(REST.timer);REST.timer=setTimeout(function(){restFlush(function(ok){DS.sync=ok&&!restQ().length?'online':'offline';safeRender();});},80);}
+function restRefresh(){
+  if(DS.mode!=='group'||!DS.rest)return;
+  if(REST.busy){REST.again=true;return;}
+  REST.busy=true;
+  function end(){REST.busy=false;if(REST.again){REST.again=false;restRefresh();}}
+  restFlush(function(){
+    restList('profiles',function(s1,rp){
+      if(s1!==200){DS.sync=s1===403?'error':'offline';if(s1===403)DS.syncErr='Zugriff verweigert. Sind die Firestore-Regeln veröffentlicht?';safeRender();end();return;}
+      restList('matches',function(s2,rm){
+        if(s2!==200){DS.sync='offline';safeRender();end();return;}
+        var g=getGroup();
+        if(!g.merged){
+          /* Erstes Verbinden: lokale Profile und Spiele hochladen, die online fehlen. */
+          var hp={},hm={};rp.forEach(function(d){hp[d.id]=1;});rm.forEach(function(d){hm[d.id]=1;});
+          Object.keys(DS.profiles).forEach(function(k){if(!hp[k])restPush('set','profiles',k,DS.profiles[k]);});
+          DS.matches.forEach(function(m){if(!hm[m.id])restPush('set','matches',m.id,m);});
+          g.merged=true;setGroup(g);
+        }
+        var np={},nm={};
+        rp.forEach(function(d){var v=cleanProfile(d.data,d.id);if(v)np[d.id]=v;});
+        rm.forEach(function(d){var v=cleanMatch(d.data);if(v)nm[v.id]=v;});
+        restQ().forEach(function(x){
+          var tgt=x.col==='profiles'?np:nm;
+          if(x.op==='del')delete tgt[x.id];
+          else{var v=x.col==='profiles'?cleanProfile(x.data,x.id):cleanMatch(x.data);if(v)tgt[x.id]=v;}
+        });
+        DS.profiles=np;DS.matches=Object.keys(nm).map(function(k){return nm[k];});saveData();
+        DS.syncAt=Date.now();DS.sync=restQ().length?'offline':'online';
+        if(restQ().length)restKick();
+        safeRender();end();
+      });
+    });
+  });
+}
+function startRest(){
+  function ad(col){return{doc:function(id){return{
+    set:function(v){restPush('set',col,id,JSON.parse(JSON.stringify(v)));restKick();return Promise.resolve();},
+    delete:function(){restPush('del',col,id);restKick();return Promise.resolve();}
+  };}};}
+  DS.mode='group';DS.rest=true;DS.pc=ad('profiles');DS.mc=ad('matches');DS.sync='connecting';
+  restRefresh();
 }
 function shareStatus(){
   if(DS.mode!=='group')return'';
   var st={connecting:'Verbinde …',online:'Synchronisiert',offline:'Offline, Änderungen werden später übertragen',error:DS.syncErr||'Fehler',off:'Nicht verbunden'}[DS.sync||'off'];
-  return'<p class="gstat'+(DS.sync==='error'?' bad':'')+'" role="status">'+esc(st)+'</p>';
+  if(DS.rest&&DS.sync==='online'&&DS.syncAt){var d=new Date(DS.syncAt),pd=function(n){return(n<10?'0':'')+n;};st='Abgeglichen um '+pd(d.getHours())+':'+pd(d.getMinutes())+' Uhr';}
+  return'<p class="gstat'+(DS.sync==='error'?' bad':'')+'" role="status">'+esc(st)+'</p>'+(DS.rest?'<div class="btnrow"><button class="btn" data-action="resync">Jetzt abgleichen</button></div>':'');
 }
 
 /* ---------- Sichern: Export / Import ---------- */
@@ -1210,7 +1317,7 @@ function render(){
 function requestWake(){
   try{if('wakeLock' in navigator&&document.visibilityState==='visible')navigator.wakeLock.request('screen').then(function(l){wakeLock=l;}).catch(function(){});}catch(e){}
 }
-document.addEventListener('visibilitychange',function(){if(document.visibilityState==='visible'&&ui.screen==='game')requestWake();});
+document.addEventListener('visibilitychange',function(){if(document.visibilityState!=='visible')return;if(ui.screen==='game')requestWake();else restRefresh();});
 
 /* ---------- Events ---------- */
 function openEdit(id){
@@ -1245,7 +1352,8 @@ $app.addEventListener('click',function(e){
   var b=e.target.closest('[data-action]');if(!b||b.disabled)return;
   var a=b.getAttribute('data-action'),lu=setup.lineup,ix=+b.getAttribute('data-idx');
   switch(a){
-    case'tab':ui.tab=b.getAttribute('data-val');ui.err='';ui.bmsg=null;render();break;
+    case'tab':ui.tab=b.getAttribute('data-val');ui.err='';ui.bmsg=null;render();restRefresh();break;
+    case'resync':DS.sync='connecting';render();restRefresh();break;
     case'export':try{ui.bmsg=exportData();}catch(er){ui.bmsg={ok:false,text:'Export nicht möglich: Dieser Browser blockiert Downloads.'};}render();break;
     case'add':if(lu.length<8){lu.push({name:'Gast '+(lu.filter(function(x){return !x.pid;}).length+1)});save();render();var ins=$app.querySelectorAll('.prow input');var last=ins[ins.length-1];if(last){last.focus();last.select();}}break;
     case'addp':if(lu.length<8){lu.push({pid:b.getAttribute('data-pid')});save();render();}break;
