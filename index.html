@@ -454,9 +454,12 @@ function syncReady(){return!!(FIREBASE_CONFIG&&FIREBASE_CONFIG.projectId);}
 function getGroup(){var g=null;try{g=JSON.parse(localStorage.getItem(GKEY)||'null');}catch(e){}if(!g||g.code!==SHARED){g={code:SHARED,merged:false};setGroup(g);}return g;}
 function setGroup(g){try{if(g)localStorage.setItem(GKEY,JSON.stringify(g));else localStorage.removeItem(GKEY);}catch(e){}}
 function safeRender(){var ae=document.activeElement;if(ui.screen==='edit'||(ae&&ae.tagName==='INPUT'))return;render();}
+/* import() steht in einem Function-Body, damit ältere Browser ohne dynamischen Import nicht am ganzen Script scheitern. */
+var dynImport=null;try{dynImport=new Function('u','return import(u)');}catch(e){}
 function fbLoad(){
   if(FB.db)return Promise.resolve();
-  return Promise.all([import(FB_SDK+'firebase-app.js'),import(FB_SDK+'firebase-firestore.js')]).then(function(r){
+  if(!dynImport||typeof Promise==='undefined')return Promise.reject(new Error('noimport'));
+  return Promise.all([dynImport(FB_SDK+'firebase-app.js'),dynImport(FB_SDK+'firebase-firestore.js')]).then(function(r){
     var A=r[0],F=r[1],app=A.initializeApp(FIREBASE_CONFIG,'dartzaehler'),db;
     try{db=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});}
     catch(e){db=F.getFirestore(app);}
@@ -494,7 +497,7 @@ function startGroup(){
     function onErr(e){DS.sync='error';DS.syncErr=e&&e.code==='permission-denied'?'Zugriff verweigert. Sind die Firestore-Regeln veröffentlicht?':'Verbindung fehlgeschlagen'+(e&&e.code?' ('+e.code+')':'')+'.';safeRender();}
     FB.unsub.push(F.onSnapshot(pcol,{includeMetadataChanges:true},function(s){snaps.p=s;apply();},onErr));
     FB.unsub.push(F.onSnapshot(mcol,{includeMetadataChanges:true},function(s){snaps.m=s;apply();},onErr));
-  }).catch(function(){DS.sync='error';DS.syncErr='Die Sync-Bibliothek konnte nicht geladen werden. Bist du online?';safeRender();});
+  }).catch(function(){DS.sync='error';DS.syncErr='Online-Abgleich nicht möglich. Bist du online? Auf sehr alten Geräten wird nur lokal gespeichert.';safeRender();});
 }
 function shareStatus(){
   if(DS.mode!=='group')return'';
