@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dart-Zähler</title>
+<script>(function(){var ok=false;try{ok=!!(window.CSS&&CSS.supports&&CSS.supports("display","grid"));}catch(e){}if(!ok||/[?&]legacy/.test(location.search))document.documentElement.className+=" legacy";})();</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -321,6 +322,45 @@ label.btn{display:inline-block;cursor:pointer}
 .loser span{display:inline-block;transform-origin:0 0;transform:rotate(4deg)}
 .overlay.anim .loser span{animation:loseswing 2.4s calc(.9s + var(--late,0s)) both}
 @keyframes loseswing{0%{opacity:0;transform:translateY(-20px)}12%{opacity:1;transform:none}30%{transform:rotate(9deg)}44%{transform:rotate(2deg)}58%{transform:rotate(6deg)}72%{transform:rotate(3.5deg)}100%{transform:rotate(4deg)}}
+/* Alte Browser ohne CSS-Grid (z. B. iPad mit iOS 9/10): Klasse .legacy wird per JS gesetzt.
+   Ersetzt Grid durch Flexbox, Flex-gap durch Ränder, clamp()/env()/inset durch feste Werte. */
+.legacy .hero.art{height:56vw;min-height:200px;max-height:320px}
+.legacy .hb-spin,.legacy .hb-dart,.legacy .hb-hit,.legacy .sheet{-webkit-animation:none;animation:none}
+.legacy .hero .ht,.legacy .hero.art .hb,.legacy .overlay,.legacy .overlay .ht,.legacy .sheet-bg,.legacy .fx,.legacy .confetti{top:0;right:0;bottom:0;left:0}
+.legacy .prow .idx,.legacy .iconbtn,.legacy .slot,.legacy .knum{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.legacy .av{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.legacy .modes,.legacy .kpis,.legacy .cards,.legacy .nums,.legacy .sp3,.legacy .mods,.legacy .bottom,.legacy .tabs{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:0;margin-left:-4px;margin-right:-4px}
+.legacy .tabs{margin-left:0;margin-right:0}
+.legacy .modes>*,.legacy .kpis>*,.legacy .cards>*{width:calc(50% - 8px);margin:0 4px 8px}
+.legacy .cards.solo>*{width:calc(100% - 8px)}
+.legacy .nums>*{width:calc(20% - 8px);margin:0 4px 8px}
+.legacy .sp3>*,.legacy .mods>*,.legacy .bottom>*{-webkit-flex:1 1 0;flex:1 1 0;margin:0 4px 8px;min-width:0}
+.legacy .bottom>:first-child{-webkit-flex-grow:1.4;flex-grow:1.4}
+.legacy .sp-b>:first-child{-webkit-flex-grow:2;flex-grow:2}
+.legacy .sp-b .d+.miss{-webkit-flex-grow:1.2;flex-grow:1.2}
+.legacy .bottom{margin-top:0}
+.legacy .mods{margin-bottom:0}
+.legacy .tabs>*{-webkit-flex:1 1 0;flex:1 1 0}
+.legacy .mbtns{display:block}
+.legacy .mbtns>*{display:block;width:100%;margin-top:8px}
+.legacy .btnrow,.legacy .seg,.legacy .chips,.legacy .swatches,.legacy .pstats{gap:0;margin-left:-4px;margin-right:-4px}
+.legacy .btnrow>*,.legacy .seg>*,.legacy .chips>*{margin:0 4px 8px}
+.legacy .swatches>*{margin:0 6px 12px}
+.legacy .pstats>*{margin:0 6px 4px}
+.legacy .prow>*+*,.legacy .topbar>*+*,.legacy .pc-head>*+*,.legacy .turn>*+*,.legacy .pname>*+*,.legacy .tname>*+*,.legacy .chip>*+*,.legacy .rr>*+*,.legacy .bars>*+*{margin-left:8px}
+.legacy .slots>*+*,.legacy .sp-seq>*+*{margin-left:4px}
+.legacy .resume>*+*,.legacy .ph>*+*,.legacy .prof>*+*,.legacy .row>*+*,.legacy .rl.rav>*+*,.legacy .sp-goal>*+*{margin-left:12px}
+.legacy .plist>*+*,.legacy .mode>*+*,.legacy .sheet>*+*{margin-top:8px}
+.legacy .phero>*+*{margin-top:16px}
+.legacy .k.big>*+*{margin-top:4px}
+.legacy .start{font-size:28px}
+.legacy .pscore{font-size:64px}
+.legacy .modal h3{font-size:56px}
+.legacy .phero h1{font-size:48px}
+.legacy .kpi b{font-size:32px}
+.legacy .overlay{padding:24px 20px}
+.legacy .sheet{padding:24px 20px}
+.legacy .toast{top:70px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -814,7 +854,7 @@ var H={
     if(p.out||G.darts.length===3)endTurn();
   }
 };
-var FX_RM=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+var FX_RM=(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)||/(^| )legacy( |$)/.test(document.documentElement.className);
 function playFx(cls,html,ms){
   var el=document.createElement('div');el.className='fx '+cls;el.setAttribute('role','status');el.innerHTML=html;
   el.addEventListener('click',function(){el.remove();});document.body.appendChild(el);
@@ -1009,7 +1049,7 @@ function confetti(){
   return h+'</div>';
 }
 function renderModal(){
-  var anim=ui.endPlayed!==G.matchId;ui.endPlayed=G.matchId;
+  var anim=ui.endPlayed!==G.matchId&&!FX_RM;ui.endPlayed=G.matchId;
   var late=anim&&document.querySelector('.fx')?' style="--late:2.2s"':'';
   var r=G.result,ws=r.winners,h='<div class="overlay'+(anim?' anim':'')+'"'+late+'><div class="ht" aria-hidden="true"></div>'+(anim&&!FX_RM?confetti():'')+'<div class="modal" role="dialog" aria-modal="true">';
   var htxt=(r.title?r.title+' ':'')+(ws.length>1?'Unentschieden.':ws[0]+' gewinnt.');var mw=Math.max.apply(null,htxt.split(/\s+/).map(function(w){return w.length;}));

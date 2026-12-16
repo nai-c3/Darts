@@ -30,6 +30,7 @@ Steeldarts-Zähler als **eine einzige Datei**: `index.html` (HTML, CSS, JS inlin
 - Animationen: Halbieren (Split Score) und „Raus“ (Killer) als Vollbild-Effekt über `playFx()` außerhalb von `#app` (überlebt `render()`, Antippen schließt). Spielende: Konfetti, Sieger-Headline, Verlierer-Zeile „X verliert.“ schwingt, Verlierer-Zeilen sacken ab; nur beim ersten Anzeigen (`ui.endPlayed`), bei laufendem Effekt um `--late` verzögert. Alles respektiert prefers-reduced-motion (dann Toast statt Effekt).
 - Split Score: eigenes Tastenfeld je Ziel (Zahl: Single/Double/Triple als große Tasten; Doppel/Triple: 1–20 vorbelegt; Bull: 25/50; immer „Daneben“), Rundenleiste über den Karten, kein Average.
 - Spielmenü (Topbar „Menü“): Weiterspielen, Zum Hauptmenü (Spiel bleibt offen), Spiel abbrechen (zweistufig, verwirft ohne Statistik).
+- Alte Browser (getestet am Bild eines alten iPads, vermutlich iOS 9/10): Ein Mini-Script im `<head>` setzt `html.legacy`, wenn `CSS.supports('display','grid')` fehlt (erzwingbar mit `?legacy`). `.legacy`-Regeln am Ende des CSS ersetzen Grid durch Flexbox, Flex-`gap` durch Ränder, `clamp()`/`env()`/`inset` durch feste Werte und schalten Animationen ab (`FX_RM` gilt dann auch). Neue Layouts brauchen eine `.legacy`-Entsprechung. Online-Sync läuft dort nicht (Firebase braucht etwa iOS 14), es wird lokal gespeichert.
 - Markenentscheidungen im CSS sind mit `unslop-ignore` markiert.
 
 ## Offene Ideen (vom Nutzer noch nicht beauftragt)
