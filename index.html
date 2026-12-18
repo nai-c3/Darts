@@ -29,7 +29,7 @@
   box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 /* Bewusst nur heller Modus (Wunsch des Nutzers), unabhängig von der Systemeinstellung. */
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *,*::before,*::after{box-sizing:border-box;margin:0}
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--serif);font-weight:300;font-size:17px;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -108,14 +108,14 @@ details.rules p{margin-top:12px;line-height:1.45;max-width:62ch}
   .k{height:62px!important}
 }
 
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
 .cards.solo{grid-template-columns:1fr}
 .pcard{background:var(--field);color:var(--fieldInk);padding:16px 16px 12px;min-width:0;--c:var(--co)}
 .pcard.active{background:var(--ultramarine);color:var(--white);--c:var(--sun)}
 .pcard.out{opacity:.4}
 .pc-head{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:24px}
 .pname{font-size:15px;letter-spacing:-.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pscore{font-size:clamp(46px,13vw,86px);line-height:1;letter-spacing:-.05em;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.pscore{font-size:clamp(46px,13vw,86px);line-height:1;white-space:nowrap;letter-spacing:-.05em;margin:12px 0 4px;font-variant-numeric:tabular-nums}
 .pco{font-family:var(--disp);font-weight:800;font-size:15px;color:var(--c);min-height:20px;letter-spacing:-.02em;white-space:nowrap}
 .pco.none{font-family:var(--serif);font-weight:300;color:inherit;opacity:.75;font-size:15px;letter-spacing:0;white-space:normal}
 .pstats{display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:12px;font-size:15px;opacity:.9}
@@ -1327,6 +1327,16 @@ function renderEdit(){
   return h+'</div></div>';
 }
 var lastKey='';
+/* Große Punktzahlen an die Kartenbreite anpassen (z. B. Tablets um 1024 px, viele Spieler) */
+function fitScores(){
+  var els=$app.querySelectorAll('.pscore');
+  for(var i=0;i<els.length;i++){
+    var e=els[i];e.style.fontSize='';
+    var w=e.clientWidth,sw=e.scrollWidth;
+    if(w>0&&sw>w){var fs=parseFloat(window.getComputedStyle(e).fontSize);e.style.fontSize=Math.max(24,Math.floor(fs*w/sw))+'px';}
+  }
+}
+var fitTimer=null;window.addEventListener('resize',function(){clearTimeout(fitTimer);fitTimer=setTimeout(fitScores,100);});
 function render(){
   var key=ui.screen+'|'+ui.tab+'|'+ui.pid,bEl=document.querySelector('.board,.setup'),st=bEl?bEl.scrollTop:0,html;
   if(ui.screen==='game'&&G)html=renderGame();
@@ -1334,6 +1344,7 @@ function render(){
   else if(ui.screen==='edit'&&ui.edit)html=renderEdit();
   else html=renderSetup();
   $app.innerHTML=html;
+  fitScores();
   if(key===lastKey){var n=document.querySelector('.board,.setup');if(n)n.scrollTop=st;}
   lastKey=key;
   if(ui.toast){clearTimeout(toastTimer);toastTimer=setTimeout(function(){ui.toast=null;var el=document.querySelector('.toast');if(el)el.remove();},1700);}
