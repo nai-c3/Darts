@@ -106,6 +106,7 @@ details.rules p{margin-top:12px;line-height:1.45;max-width:62ch}
   .pad{width:430px;display:flex;flex-direction:column;justify-content:center;padding:24px 24px 24px 32px}
   .pad::before{left:0;right:auto;top:24px;bottom:24px;width:6px;height:auto;background-size:6px 14px;background-repeat:repeat-y}
   .k{height:62px!important}
+  .mod{height:80px}
 }
 
 .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px}
@@ -152,13 +153,16 @@ tr.dead td,tr.dead th{opacity:.3}
 .tname{flex:1;min-width:0;font-size:15px;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--midnight)}
 .tname small{font-size:inherit;color:var(--ultramarine)}
 .slots{display:flex;gap:4px}
-.slot{min-width:48px;height:38px;padding:0 8px;border-radius:12px;background:var(--midnight);color:var(--sun);display:grid;place-items:center;font-size:13px;letter-spacing:-.03em}
+.slot{min-width:48px;height:48px;padding:0 8px;border-radius:12px;background:var(--midnight);color:var(--sun);display:grid;place-items:center;font-size:15px;letter-spacing:-.03em}
 .slot.empty{background:var(--paper)}
-.tsum{font-size:19px;letter-spacing:-.05em;min-width:46px;text-align:right;color:var(--ultramarine);font-variant-numeric:tabular-nums}
-.mods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.mod{height:48px;border-radius:12px;font-size:13px;letter-spacing:-.02em;background:var(--paper);color:var(--midnight)}
-.mod.d.on{background:var(--sun);color:var(--midnight)}
-.mod.t.on{background:var(--signal);color:var(--white)}
+.tsum{font-size:30px;line-height:1;letter-spacing:-.05em;min-width:64px;height:48px;padding:0 8px;border-radius:12px;background:var(--ultramarine);color:var(--white);display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.tsum:empty{background:transparent}
+.mods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+/* Double/Triple immer in ihrer Farbe; aktiv = dicker midnight-Rand (Tastenfeld färbt sich zusätzlich) */
+.mod{height:72px;border-radius:12px;font-size:19px;letter-spacing:-.03em;border:6px solid transparent}
+.mod.d{background:var(--sun);color:var(--midnight)}
+.mod.t{background:var(--signal);color:var(--white)}
+.mod.on{border-color:var(--midnight)}
 .nums{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .k{height:50px;border-radius:12px;background:var(--paper);color:var(--midnight);font-size:17px;letter-spacing:-.05em;transition:transform .06s}
 .k:active:not(:disabled){transform:scale(.94)}
@@ -328,7 +332,7 @@ label.btn{display:inline-block;cursor:pointer}
 .legacy .hero.art{height:56vw;min-height:200px;max-height:320px}
 .legacy .hb-spin,.legacy .hb-dart,.legacy .hb-hit,.legacy .sheet{-webkit-animation:none;animation:none}
 .legacy .hero .ht,.legacy .hero.art .hb,.legacy .overlay,.legacy .overlay .ht,.legacy .sheet-bg,.legacy .fx,.legacy .confetti{top:0;right:0;bottom:0;left:0}
-.legacy .prow .idx,.legacy .iconbtn,.legacy .slot,.legacy .knum{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
+.legacy .prow .idx,.legacy .iconbtn,.legacy .slot,.legacy .tsum,.legacy .knum{display:-webkit-flex;display:flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .legacy .av{display:-webkit-inline-flex;display:inline-flex;-webkit-align-items:center;align-items:center;-webkit-justify-content:center;justify-content:center}
 .legacy .modes,.legacy .kpis,.legacy .cards,.legacy .nums,.legacy .sp3,.legacy .mods,.legacy .bottom,.legacy .tabs{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;gap:0;margin-left:-4px;margin-right:-4px}
 .legacy .tabs{margin-left:0;margin-right:0}
